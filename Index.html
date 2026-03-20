@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mini Mart Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3f37c9;
+            --bg-body: #f8f9fa;
+        }
+        body { background-color: var(--bg-body); font-family: 'Inter', sans-serif; }
+        .navbar { background: white; border-bottom: 1px solid #e9ecef; }
+        .card { border: none; border-radius: 12px; transition: 0.3s; }
+        .shadow-sm { box-shadow: 0 .125rem .25rem rgba(0,0,0,.04)!important; }
+        .btn-primary { background-color: var(--primary-color); border: none; }
+        .btn-primary:hover { background-color: var(--secondary-color); }
+        .product-img { width: 45px; height: 45px; object-fit: cover; border-radius: 8px; }
+        .table thead { background-color: #f1f3f5; }
+        .table th { border: none; color: #495057; font-weight: 600; font-size: 0.9rem; }
+        .table td { vertical-align: middle; color: #212529; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar mb-4">
+        <div class="container">
+            <span class="navbar-brand fw-bold text-primary"><i class="bi bi-shop me-2"></i>Mini Mart <span class="text-dark">Admin</span></span>
+            <a href="/ProductUI.html" class="btn btn-outline-primary btn-sm rounded-pill px-4">
+                <i class="bi bi-eye me-1"></i> View Shop
+            </a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row g-4">
+            
+            <div class="col-lg-4">
+                <div class="card shadow-sm p-4">
+                    <h5 class="fw-bold mb-4" id="formTitle">Add New Product</h5>
+                    <form id="productForm">
+                        <div class="mb-3">
+                            <label class="form-label text-muted small fw-bold">PRODUCT NAME</label>
+                            <input type="text" id="name" class="form-control form-control-lg bg-light border-0 shadow-none" placeholder="e.g. Coca Cola" required style="font-size: 1rem;">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-muted small fw-bold">PRICE (USD)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-0">$</span>
+                                <input type="number" step="0.01" id="price" class="form-control form-control-lg bg-light border-0 shadow-none" placeholder="0.00" required style="font-size: 1rem;">
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label text-muted small fw-bold">IMAGE URL</label>
+                            <input type="url" id="image" class="form-control form-control-lg bg-light border-0 shadow-none" placeholder="https://image-link.com" required style="font-size: 1rem;">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold shadow-sm" id="saveBtn">
+                            Save Product
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card shadow-sm overflow-hidden">
+                    <div class="card-body p-0">
+                        <div class="p-4 d-flex justify-content-between align-items-center bg-white">
+                            <h5 class="fw-bold mb-0">Inventory List</h5>
+                            <span class="badge bg-soft-primary text-primary border border-primary-subtle" id="productCount">0 Products</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th class="ps-4">PRODUCT</th>
+                                        <th>PRICE</th>
+                                        <th class="text-end pe-4">ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="productTable">
+                                    </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let editId = null;
+
+        const randomId = () => 'id-' + Math.random().toString(36).substr(2, 9);
+        const getProducts = () => JSON.parse(localStorage.getItem('products')) || [];
+        const saveProducts = (products) => localStorage.setItem('products', JSON.stringify(products));
+
+        function displayProducts() {
+            const products = getProducts();
+            const table = document.getElementById('productTable');
+            const countLabel = document.getElementById('productCount');
+            table.innerHTML = '';
+            countLabel.innerText = `${products.length} Products`;
+
+            if(products.length === 0) {
+                table.innerHTML = `<tr><td colspan="3" class="text-center py-5 text-muted">No products found. Add your first item!</td></tr>`;
+                return;
+            }
+
+            products.forEach(p => {
+                table.innerHTML += `
+                    <tr>
+                        <td class="ps-4">
+                            <div class="d-flex align-items-center">
+                                <img src="${p.image}" class="product-img me-3" onerror="this.src='https://placehold.co/50x50?text=No+Img'">
+                                <div>
+                                    <div class="fw-bold">${p.name}</div>
+                                    <small class="text-muted font-monospace" style="font-size: 0.7rem;">${p.id}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="fw-semibold text-dark">$${parseFloat(p.price).toFixed(2)}</td>
+                        <td class="text-end pe-4">
+                            <button class="btn btn-light btn-sm me-1" onclick="editProduct('${p.id}')"><i class="bi bi-pencil"></i></button>
+                            <button class="btn btn-outline-danger btn-sm" onclick="deleteProduct('${p.id}')"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        document.getElementById('productForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const name = document.getElementById('name').value;
+            const price = document.getElementById('price').value;
+            const image = document.getElementById('image').value;
+
+            let products = getProducts();
+
+            if (editId) {
+                products = products.map(p => p.id === editId ? { id: editId, name, price, image } : p);
+                editId = null;
+                document.getElementById('formTitle').innerText = "Add New Product";
+                document.getElementById('saveBtn').innerText = "Save Product";
+            } else {
+                products.push({ id: randomId(), name, price, image });
+            }
+
+            saveProducts(products);
+            displayProducts();
+            this.reset();
+        });
+
+        function deleteProduct(id) {
+            if(confirm("Are you sure you want to delete this product?")) {
+                let products = getProducts().filter(p => p.id !== id);
+                saveProducts(products);
+                displayProducts();
+            }
+        }
+
+        function editProduct(id) {
+            const product = getProducts().find(p => p.id === id);
+            document.getElementById('name').value = product.name;
+            document.getElementById('price').value = product.price;
+            document.getElementById('image').value = product.image;
+            document.getElementById('formTitle').innerText = "Edit Product";
+            document.getElementById('saveBtn').innerText = "Update Product";
+            editId = id;
+            window.scrollTo(0,0);
+        }
+
+        displayProducts();
+    </script>
+
+</body>
+</html>
